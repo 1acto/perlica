@@ -80,7 +80,7 @@ elseif ($tagged.Trim() -ne $head) {
 # ---- 4. Tests ----
 if (-not $SkipTests) {
     Step 'Running tests'
-    Run dotnet @('test', '--nologo', '-c', 'Release')
+    Run dotnet @('test', '--project', 'tests\Perlica.Core.Tests', '-c', 'Release')
 }
 
 # ---- 5. Build ----

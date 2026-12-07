@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -83,13 +84,13 @@ public static class Ui
         ? $"{h.Action} {Name(h.ToTag, h.ToChannel)}"
         : $"{h.Action} {Name(h.FromTag, h.FromChannel)} → {Name(h.ToTag, h.ToChannel)}";
 
-    public static string HistoryDate(HistoryEntry h) => h.At.ToLocalTime().ToString("g");
+    public static string HistoryDate(HistoryEntry h) => h.At.ToLocalTime().ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
 
     public static string Name(string? tag, Channel? channel) => tag is null ? "" :
-        channel == Channel.Nightly && tag.StartsWith("nightly-") ? "Nightly " + tag[8..] :
+        channel == Channel.Nightly && tag.StartsWith("nightly-", StringComparison.Ordinal) ? "Nightly " + tag[8..] :
         channel == Channel.Stable ? "Stable " + tag : tag;
 
-    public static string ReleaseDate(DateTimeOffset at) => at == DateTimeOffset.MinValue ? "" : at.ToLocalTime().ToString("d MMM yyyy");
+    public static string ReleaseDate(DateTimeOffset at) => at == DateTimeOffset.MinValue ? "" : at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>Released in the last 7 days.</summary>
     public static bool IsNew(ReleaseInfo r) => r.PublishedAt > DateTimeOffset.UtcNow.AddDays(-7);
@@ -131,4 +132,9 @@ public static class Ui
     }
 
     public static Color WithAlpha(Color c, byte a) => ColorHelper.FromArgb(a, c.R, c.G, c.B);
+
+    /// <summary>Opens a folder in File Explorer, by full path so a stray explorer.exe elsewhere on PATH is never run.</summary>
+    public static void OpenInExplorer(string folder) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{folder}\""));
 }

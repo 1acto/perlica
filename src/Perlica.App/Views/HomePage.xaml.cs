@@ -48,8 +48,8 @@ public sealed partial class HomePage : Page
     {
         if (changelog is null) return null;
         var lines = changelog.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-        var title = lines.FirstOrDefault(l => l.StartsWith("# "))?[2..];
-        var index = title is null ? -1 : lines.FindIndex(l => l.StartsWith("# "));
+        var title = lines.FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal))?[2..];
+        var index = title is null ? -1 : lines.FindIndex(l => l.StartsWith("# ", StringComparison.Ordinal));
         var line = index >= 0 && index + 1 < lines.Count && !lines[index + 1].StartsWith('#') && !lines[index + 1].StartsWith('-')
             ? lines[index + 1].TrimEnd('.')
             : null;

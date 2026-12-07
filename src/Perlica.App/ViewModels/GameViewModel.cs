@@ -35,11 +35,11 @@ public sealed partial class GameViewModel : ObservableObject
     // ---- optional components (fakenvapi, Nukem's FG) ----
 
     public IReadOnlyList<ExtraChoice> Extras { get; }
-    public IReadOnlyList<string> Skip => Extras.Where(e => !e.IsOn).Select(e => e.Component.Id).ToList();
-    private bool ExtrasDiffer => Manifest is { } m && !Skip.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(m.Skipped);
+    public IReadOnlyList<string> SkippedComponents() => Extras.Where(e => !e.IsOn).Select(e => e.Component.Id).ToList();
+    private bool ExtrasDiffer => Manifest is { } m && !SkippedComponents().ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(m.Skipped);
 
     /// <summary>Says what the extras choice is when it isn't "everything".</summary>
-    public string ExtrasSummary => Skip.Count == 0
+    public string ExtrasSummary => SkippedComponents().Count == 0
         ? "Everything in the release is installed."
         : "Left out: " + string.Join(", ", Extras.Where(e => !e.IsOn).Select(e => e.Name)) + ".";
 
@@ -51,7 +51,7 @@ public sealed partial class GameViewModel : ObservableObject
             if (SelectedRelease is not { } r || !_services.Cache.IsCached(r.Tag)) return "Download the version to see its exact file list.";
             try
             {
-                var files = _services.Installer.PlannedFiles(_services.Cache.ExtractedPath(r.Tag), SelectedProxy, Skip);
+                var files = _services.Installer.PlannedFiles(_services.Cache.ExtractedPath(r.Tag), SelectedProxy, SkippedComponents());
                 return $"{files.Count} files: " + string.Join(", ", files);
             }
             catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException) { return e.Message; }
@@ -71,7 +71,7 @@ public sealed partial class GameViewModel : ObservableObject
         if (SelectedRelease is { } r && _services.Cache.IsCached(r.Tag))
         {
             try { shipped = _services.Installer.ComponentsIn(_services.Cache.ExtractedPath(r.Tag)); }
-            catch (Exception e) when (e is IOException or InvalidDataException) { }
+            catch (Exception e) when (e is IOException or InvalidDataException) { /* unreadable cache: treat as unknown */ }
         }
         foreach (var e in Extras) e.InRelease = shipped is null || shipped.Contains(e.Component);
     }
@@ -162,7 +162,7 @@ public sealed partial class GameViewModel : ObservableObject
         ? "This game is in a protected folder (like Program Files). To change it, close Perlica, then right-click it and choose Run as administrator."
         : "";
 
-    public string AntiCheatText =>Status?.AntiCheat.Count > 0
+    public string AntiCheatText => Status?.AntiCheat.Count > 0
         ? $"{string.Join(", ", Status.AntiCheat)} detected. Using OptiScaler online may get you banned."
         : "";
 
@@ -299,14 +299,14 @@ public sealed partial class GameViewModel : ObservableObject
     public string HeadlineText => IsRunning ? "Close the game to make changes"
         : IsInstalled && !ExeLooksRight ? "OptiScaler is installed in the wrong place"
         : State switch
-    {
-        GameState.Installed => "OptiScaler is installed and up to date",
-        GameState.UpdateAvailable => $"Update available: {LatestText}",
-        GameState.Modified => $"{Status!.ModifiedCount} OptiScaler file{(Status.ModifiedCount == 1 ? " was" : "s were")} changed",
-        GameState.Broken => $"{Status!.MissingCount} OptiScaler file{(Status.MissingCount == 1 ? " is" : "s are")} missing",
-        GameState.Unmanaged => "OptiScaler was installed without Perlica",
-        _ => "OptiScaler is not installed",
-    };
+        {
+            GameState.Installed => "OptiScaler is installed and up to date",
+            GameState.UpdateAvailable => $"Update available: {LatestText}",
+            GameState.Modified => $"{Status!.ModifiedCount} OptiScaler file{(Status.ModifiedCount == 1 ? " was" : "s were")} changed",
+            GameState.Broken => $"{Status!.MissingCount} OptiScaler file{(Status.MissingCount == 1 ? " is" : "s are")} missing",
+            GameState.Unmanaged => "OptiScaler was installed without Perlica",
+            _ => "OptiScaler is not installed",
+        };
 
     /// <summary>One line under the main button that answers "what will happen?".</summary>
     public string ActionHint => DetailAction switch
@@ -322,7 +322,7 @@ public sealed partial class GameViewModel : ObservableObject
         ? $"Downloads {Ui.Size(r.AssetSize)} from GitHub. "
         : "";
 
-    public string OptionsSummary => $"{SelectedChannel} · {SelectedRelease?.DisplayName.Replace("Stable ", "").Replace("Nightly ", "") ?? "—"} · {SelectedProxy}" + (Skip.Count > 0 ? $" · without {string.Join(", ", Extras.Where(e => !e.IsOn).Select(e => e.Name))}" : "");
+    public string OptionsSummary => $"{SelectedChannel} · {SelectedRelease?.DisplayName.Replace("Stable ", "").Replace("Nightly ", "") ?? "—"} · {SelectedProxy}" + (SkippedComponents().Count > 0 ? $" · without {string.Join(", ", Extras.Where(e => !e.IsOn).Select(e => e.Name))}" : "");
 
     partial void OnIsSelectedChanged(bool value) => OnPropertyChanged(nameof(ShowQuick));
     partial void OnIsHoveredChanged(bool value) => OnPropertyChanged(nameof(ShowQuick));
@@ -485,7 +485,7 @@ public sealed partial class GameViewModel : ObservableObject
                 if (hit is not null) return hit;
             }
         }
-        catch (IOException) { }
+        catch (IOException) { /* folder went away: no cover */ }
         return null;
     }
 }

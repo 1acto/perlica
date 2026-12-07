@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using System.Text;
 
 namespace Perlica.Core;
 
@@ -38,9 +37,9 @@ public static partial class ProcessMonitor
         if (handle == IntPtr.Zero) return null;
         try
         {
-            var buffer = new StringBuilder(1024);
-            var size = (uint)buffer.Capacity;
-            return QueryFullProcessImageName(handle, 0, buffer, ref size) ? buffer.ToString() : null;
+            var buffer = new char[1024];
+            var size = (uint)buffer.Length;
+            return QueryFullProcessImageName(handle, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
         }
         finally { CloseHandle(handle); }
     }
@@ -49,7 +48,7 @@ public static partial class ProcessMonitor
     private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref uint size);
+    private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, [Out] char[] name, ref uint size);
 
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(IntPtr handle);

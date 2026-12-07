@@ -19,10 +19,10 @@ public static partial class Markdown
     private const double BodySize = 14;
     private const double BodyLineHeight = 22;
 
-    private abstract record Block;
-    private sealed record HeadingBlock(int Level, string Text) : Block;
-    private sealed record LineBlock(string Text, int Indent, string? Marker, bool Code) : Block;
-    private sealed record QuoteBlock(string? Kind, List<string> Lines) : Block;
+    private interface IBlock;
+    private sealed record HeadingBlock(int Level, string Text) : IBlock;
+    private sealed record LineBlock(string Text, int Indent, string? Marker, bool Code) : IBlock;
+    private sealed record QuoteBlock(string? Kind, List<string> Lines) : IBlock;
 
     public static FrameworkElement Render(string? markdown)
     {
@@ -57,9 +57,9 @@ public static partial class Markdown
 
     // ---- parsing --------------------------------------------------------------------------
 
-    private static List<Block> Parse(string markdown)
+    private static List<IBlock> Parse(string markdown)
     {
-        var blocks = new List<Block>();
+        var blocks = new List<IBlock>();
         QuoteBlock? quote = null;
         var inCode = false;
 
@@ -68,7 +68,7 @@ public static partial class Markdown
         foreach (var raw in markdown.Replace("\r\n", "\n").Split('\n'))
         {
             var line = raw.TrimEnd().TrimStart('﻿', '​');
-            if (line.TrimStart().StartsWith("```")) { inCode = !inCode; quote = null; continue; }
+            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal)) { inCode = !inCode; quote = null; continue; }
             if (inCode) { blocks.Add(new LineBlock(line, 0, null, Code: true)); continue; }
 
             if (line.TrimStart().StartsWith('>'))
@@ -153,7 +153,10 @@ public static partial class Markdown
 
         var badge = new Border
         {
-            Width = size + 12, Height = size + 12, CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
+            Width = size + 12,
+            Height = size + 12,
+            CornerRadius = new CornerRadius(6),
+            VerticalAlignment = VerticalAlignment.Center,
             Background = Ui.Theme("SubtleFillColorSecondaryBrush"),
             Child = new FontIcon { Glyph = IconFor(h.Text), FontSize = size - 3, Foreground = Ui.Theme("AccentTextFillColorPrimaryBrush") },
         };

@@ -140,6 +140,6 @@ public sealed partial class VersionsPage : Page
     private void OnOpenCache(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(_services.Cache.Root);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_services.Cache.Root}\"") { UseShellExecute = true });
+        Ui.OpenInExplorer(_services.Cache.Root);
     }
 }

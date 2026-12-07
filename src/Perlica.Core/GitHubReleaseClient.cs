@@ -36,7 +36,7 @@ public sealed class GitHubReleaseClient
         _http = http;
         _cacheDir = cacheDir;
         _time = time ?? TimeProvider.System;
-        if (!_http.DefaultRequestHeaders.UserAgent.Any())
+        if (_http.DefaultRequestHeaders.UserAgent.Count == 0)
             _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Perlica", "0.1"));
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
@@ -127,8 +127,8 @@ public sealed class GitHubReleaseClient
             var name = a.GetProperty("name").GetString() ?? "";
             var lower = name.ToLowerInvariant();
             int score;
-            if (lower.EndsWith(".7z")) score = 20;
-            else if (lower.EndsWith(".zip")) score = 10;
+            if (lower.EndsWith(".7z", StringComparison.Ordinal)) score = 20;
+            else if (lower.EndsWith(".zip", StringComparison.Ordinal)) score = 10;
             else continue;
             if (lower.Contains("optiscaler")) score += 5;
             if (lower.Contains("pdb") || lower.Contains("debug") || lower.Contains("symbol") || lower.Contains("source")) score -= 50;

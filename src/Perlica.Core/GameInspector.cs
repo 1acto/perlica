@@ -98,10 +98,10 @@ public sealed class GameInspector(IFileSystem fs)
         try
         {
             foreach (var entry in fs.Directory.EnumerateFileSystemEntries(root, "*", new EnumerationOptions
-                     { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true }))
+            { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true }))
                 names.Add(fs.Path.GetFileName(entry));
         }
-        catch (IOException) { }
+        catch (IOException) { /* partial scan is fine for a warning */ }
         foreach (var (name, markers) in AntiCheats)
             if (markers.Any(names.Contains)) found.Add(name);
         return found;

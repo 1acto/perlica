@@ -46,6 +46,6 @@ public sealed class ExeLocatorTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { /* temp folder; leftovers are harmless */ }
     }
 }

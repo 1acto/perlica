@@ -166,6 +166,6 @@ public sealed class LibraryStore(string path)
     public void Remove(string id)
     {
         _data.Games.RemoveAll(g => g.Id == id);
-        if (id.StartsWith("steam:") && !_data.Hidden.Contains(id)) _data.Hidden.Add(id);
+        if (id.StartsWith("steam:", StringComparison.Ordinal) && !_data.Hidden.Contains(id)) _data.Hidden.Add(id);
     }
 }

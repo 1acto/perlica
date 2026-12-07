@@ -138,10 +138,18 @@ public static partial class OptiConfig
 
     private static ConfigSetting Copy(ConfigSetting s, SettingKind kind, IReadOnlyList<ConfigOption>? options = null,
         double? min = null, double? max = null, bool integer = false) => new()
-    {
-        Section = s.Section, Key = s.Key, Value = s.Value, Description = s.Description, DefaultText = s.DefaultText,
-        Kind = kind, Options = options ?? [], Min = min, Max = max, IsInteger = integer,
-    };
+        {
+            Section = s.Section,
+            Key = s.Key,
+            Value = s.Value,
+            Description = s.Description,
+            DefaultText = s.DefaultText,
+            Kind = kind,
+            Options = options ?? [],
+            Min = min,
+            Max = max,
+            IsInteger = integer,
+        };
 
     /// <summary>"fsr22 (native DX11), xess (native DX11, Arc only), dlss" → fsr22, xess, dlss with their notes.</summary>
     internal static List<ConfigOption> SplitOptions(string spec)
@@ -190,7 +198,7 @@ public static partial class OptiConfig
                 if (s.IsInteger && value.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
                     return long.TryParse(value[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);
                 if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return false;
-                if (s.IsInteger && n != Math.Floor(n)) return false;
+                if (s.IsInteger && !double.IsInteger(n)) return false;
                 return (s.Min is not { } min || n >= min) && (s.Max is not { } max || n <= max);
             default:
                 return true;

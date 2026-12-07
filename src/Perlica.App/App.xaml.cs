@@ -48,6 +48,6 @@ public partial class App : Application
             Directory.CreateDirectory(AppPaths.Root);
             File.AppendAllText(Path.Combine(AppPaths.Root, "perlica.log"), $"[{DateTimeOffset.Now:u}] {e}{Environment.NewLine}");
         }
-        catch (IOException) { }
+        catch (IOException) { /* logging must never crash the app */ }
     }
 }

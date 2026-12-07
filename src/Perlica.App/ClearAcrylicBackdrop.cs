@@ -10,6 +10,7 @@ namespace Perlica.App;
 /// Desktop acrylic with a much lighter tint than the stock DesktopAcrylicBackdrop,
 /// so what's behind the window shows through (still blurred). <see cref="Transparency"/> goes 0–1.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The controller is disposed in OnTargetDisconnected, which WinUI calls when the window closes.")]
 public sealed partial class ClearAcrylicBackdrop : SystemBackdrop
 {
     private DesktopAcrylicController? _controller;
@@ -27,13 +28,13 @@ public sealed partial class ClearAcrylicBackdrop : SystemBackdrop
 
     public void SetDark(bool dark) { _dark = dark; Apply(); }
 
-    protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop target, XamlRoot root)
+    protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
     {
-        base.OnTargetConnected(target, root);
-        _config = GetDefaultSystemBackdropConfiguration(target, root);
+        base.OnTargetConnected(connectedTarget, xamlRoot);
+        _config = GetDefaultSystemBackdropConfiguration(connectedTarget, xamlRoot);
         _controller = new DesktopAcrylicController { Kind = DesktopAcrylicKind.Thin };
         Apply();
-        _controller.AddSystemBackdropTarget(target);
+        _controller.AddSystemBackdropTarget(connectedTarget);
         _controller.SetSystemBackdropConfiguration(_config);
     }
 
@@ -43,12 +44,13 @@ public sealed partial class ClearAcrylicBackdrop : SystemBackdrop
     /// </summary>
     protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
     {
+        // intentionally empty: see summary
     }
 
-    protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop target)
+    protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
     {
-        base.OnTargetDisconnected(target);
-        _controller?.RemoveSystemBackdropTarget(target);
+        base.OnTargetDisconnected(disconnectedTarget);
+        _controller?.RemoveSystemBackdropTarget(disconnectedTarget);
         _controller?.Dispose();
         _controller = null;
     }

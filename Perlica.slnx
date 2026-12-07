@@ -1,5 +1,12 @@
 <Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
   <Folder Name="/src/">
     <Project Path="src/Perlica.Core/Perlica.Core.csproj" />
+    <Project Path="src/Perlica.App/Perlica.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Perlica.Core.Tests/Perlica.Core.Tests.csproj" />
   </Folder>
 </Solution>

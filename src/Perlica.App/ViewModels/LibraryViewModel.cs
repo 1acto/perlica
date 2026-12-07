@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Perlica.Core;
@@ -29,7 +30,7 @@ public sealed partial class LibraryViewModel(AppServices services) : ObservableO
     public bool HasSelection => Selected is not null;
     public bool HasAttention => Attention.Count > 0;
     public bool IsEmpty => _all.Count == 0 && !IsScanning;
-    public string CountText => Games.Count.ToString();
+    public string CountText => Games.Count.ToString(CultureInfo.InvariantCulture);
     public string EmptyText => services.SteamPath is null
         ? "No Steam library found. Add a game by choosing its .exe, or drop the .exe here."
         : "No games found in your Steam libraries. Add a game by choosing its .exe, or drop the .exe here.";
@@ -164,13 +165,17 @@ public sealed partial class LibraryViewModel(AppServices services) : ObservableO
     private int _messageId;
 
     /// <summary>Shows a banner. Success banners fade away on their own after a few seconds; warnings stay until closed.</summary>
-    public async void Show(string title, string message, InfoBarSeverity severity)
+    public void Show(string title, string message, InfoBarSeverity severity)
     {
         MessageTitle = title;
         Message = message;
         MessageSeverity = severity;
         var id = ++_messageId;
-        if (severity != InfoBarSeverity.Success) return;
+        if (severity == InfoBarSeverity.Success) _ = HideLaterAsync(id);
+    }
+
+    private async Task HideLaterAsync(int id)
+    {
         await Task.Delay(TimeSpan.FromSeconds(8));
         if (id == _messageId) Message = null;
     }

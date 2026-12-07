@@ -1,0 +1,47 @@
+# Code quality checks on every push and pull request. The release workflow runs the same job
+# before it builds, so nothing is released without passing them.
+#
+#   1. Build with .NET analyzers + SonarAnalyzer.CSharp; any warning fails (CI=true makes warnings errors)
+#   2. dotnet format: whitespace and code style must match .editorconfig
+#   3. Tests
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Build, format and test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore Perlica.slnx
+
+      - name: Build (analyzers, warnings as errors)
+        run: dotnet build Perlica.slnx -c Release --no-restore
+
+      # analyzers are left to the build: dotnet format can't see XAML-generated code and misreports handlers
+      - name: Formatting (whitespace)
+        run: dotnet format whitespace Perlica.slnx --verify-no-changes
+
+      - name: Formatting (code style)
+        run: dotnet format style Perlica.slnx --verify-no-changes --no-restore
+
+      - name: Tests
+        run: dotnet test --project tests/Perlica.Core.Tests -c Release --no-build

@@ -71,7 +71,7 @@ public sealed partial class MainWindow : Window
         Nav.SelectedItem = LibraryNavItem;
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
-            if (ContentFrame.Content is LibraryPage page) page.StartTour(VersionsNavItem);
+            if (ContentFrame.Content is LibraryPage page) _ = page.StartTourAsync(VersionsNavItem);
         });
     }
 

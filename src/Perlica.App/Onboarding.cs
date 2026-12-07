@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -11,6 +12,7 @@ namespace Perlica.App;
 /// </summary>
 public static class Onboarding
 {
+    private const string OptiScalerRepo = "https://github.com/optiscaler/OptiScaler";
     private sealed record Step(string Title, Func<UIElement> Body);
 
     public static async Task<bool> ShowAsync(XamlRoot root)
@@ -97,18 +99,25 @@ public static class Onboarding
         var panel = new StackPanel { Spacing = 14 };
         panel.Children.Add(new InfoBar
         {
-            IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Warning, Title = "Online games",
+            IsOpen = true,
+            IsClosable = false,
+            Severity = InfoBarSeverity.Warning,
+            Title = "Online games",
             Message = "OptiScaler changes how a game renders. Anti-cheat in online games may see it as cheating and ban your account. Perlica warns you when it spots anti-cheat.",
         });
         panel.Children.Add(new InfoBar
         {
-            IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Title = "Unofficial",
+            IsOpen = true,
+            IsClosable = false,
+            Severity = InfoBarSeverity.Informational,
+            Title = "Unofficial",
             Message = "Perlica is a community tool. It is not made by or affiliated with the OptiScaler team.",
         });
         panel.Children.Add(new HyperlinkButton
         {
-            Content = "OptiScaler on GitHub", Padding = new Thickness(0),
-            NavigateUri = new Uri("https://github.com/optiscaler/OptiScaler"),
+            Content = "OptiScaler on GitHub",
+            Padding = new Thickness(0),
+            NavigateUri = new Uri(OptiScalerRepo),
         });
         panel.Children.Add(accept);
         return panel;
@@ -121,7 +130,9 @@ public static class Onboarding
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         var icon = new Border
         {
-            Width = 36, Height = 36, CornerRadius = new CornerRadius(8),
+            Width = 36,
+            Height = 36,
+            CornerRadius = new CornerRadius(8),
             Background = Ui.Theme("AccentFillColorDefaultBrush"),
             Child = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Ui.Theme("TextOnAccentFillColorPrimaryBrush") },
         };
@@ -141,9 +152,13 @@ public static class Onboarding
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.Children.Add(new Border
         {
-            Width = 28, Height = 28, CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Top,
-            BorderBrush = Ui.Theme("AccentFillColorDefaultBrush"), BorderThickness = new Thickness(1.5),
-            Child = new TextBlock { Text = n.ToString(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+            Width = 28,
+            Height = 28,
+            CornerRadius = new CornerRadius(14),
+            VerticalAlignment = VerticalAlignment.Top,
+            BorderBrush = Ui.Theme("AccentFillColorDefaultBrush"),
+            BorderThickness = new Thickness(1.5),
+            Child = new TextBlock { Text = n.ToString(CultureInfo.InvariantCulture), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
         });
         var body = new StackPanel { Spacing = 2 };
         body.Children.Add(new TextBlock { Text = title, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });

@@ -8,7 +8,7 @@ namespace Perlica.App.Views;
 public sealed partial class SettingsPage : Page
 {
     private readonly AppServices _services = App.Services;
-    private bool _loading = true;
+    private bool _loading;
 
     public SettingsPage()
     {

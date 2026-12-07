@@ -76,7 +76,7 @@ public static partial class SteamScanner
 
     private static string? Field(string text, string key)
     {
-        var m = Regex.Match(text, $"\"{key}\"\\s+\"([^\"]*)\"", RegexOptions.IgnoreCase);
+        var m = Regex.Match(text, $"\"{key}\"\\s+\"([^\"]*)\"", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
         return m.Success ? m.Groups[1].Value : null;
     }
 
@@ -138,12 +138,12 @@ public static class ExeLocator
 
             long size;
             try { size = new FileInfo(file).Length; } catch (IOException) { continue; }
-            var engineExe = rel.Contains(@"binaries\win64\") || name.EndsWith("-win64-shipping");
+            var engineExe = rel.Contains(@"binaries\win64\") || name.EndsWith("-win64-shipping", StringComparison.Ordinal);
             if (!engineExe && size < MinGameExeBytes) continue;
 
             double score = 0;
             if (rel.Contains(@"binaries\win64\")) score += 50;
-            if (name.EndsWith("-win64-shipping")) score += 60;
+            if (name.EndsWith("-win64-shipping", StringComparison.Ordinal)) score += 60;
             if (rel.Contains(@"bin\x64\") || rel.Contains(@"bin64\")) score += 20;
             score -= rel.Count(c => c == '\\') * 3;
             score += Math.Log10(Math.Max(1, size)) * 4;

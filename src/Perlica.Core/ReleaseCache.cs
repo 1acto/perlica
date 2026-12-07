@@ -79,7 +79,7 @@ public sealed class ReleaseCache(HttpClient http, string root)
         Extract(archive, files);
         // the archive was verified already; keeping it would double the disk use
         File.Delete(archive);
-        File.WriteAllText(Path.Combine(dir, CompleteMarker), actual);
+        await File.WriteAllTextAsync(Path.Combine(dir, CompleteMarker), actual, ct);
         return (files, release.Sha256 is not null);
     }
 
@@ -137,6 +137,6 @@ public sealed class ReleaseCache(HttpClient http, string root)
 
     private static void Touch(string dir)
     {
-        try { Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow); } catch (IOException) { }
+        try { Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow); } catch (IOException) { /* only affects cache cleanup order */ }
     }
 }

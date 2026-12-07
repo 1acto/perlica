@@ -1,0 +1,8 @@
+# Windows project: text files are CRLF in every checkout (CI included), LF inside the repo.
+* text=auto eol=crlf
+*.sh text eol=lf
+*.png binary
+*.ico binary
+*.dll binary
+*.zip binary
+*.7z binary

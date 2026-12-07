@@ -127,8 +127,12 @@ public sealed class Installer(IFileSystem fs, TimeProvider? time = null)
 
         manifest.History.Add(new HistoryEntry
         {
-            At = _time.GetUtcNow(), Action = action,
-            FromTag = old.Tag, FromChannel = old.Channel, ToTag = release.Tag, ToChannel = release.Channel,
+            At = _time.GetUtcNow(),
+            Action = action,
+            FromTag = old.Tag,
+            FromChannel = old.Channel,
+            ToTag = release.Tag,
+            ToChannel = release.Channel,
         });
         SaveManifest(tx, gameDir, manifest);
         tx.Commit();
@@ -259,7 +263,7 @@ public sealed class Installer(IFileSystem fs, TimeProvider? time = null)
         foreach (var dir in plan.Select(p => fs.Path.GetDirectoryName(p.Dest)).Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             // record every level so uninstall can remove nested folders it created
-            var parts = dir!.Split(['\\', '/']);
+            var parts = dir!.Split(['\\', '/'], StringSplitOptions.None);
             for (var i = 1; i <= parts.Length; i++)
             {
                 var rel = string.Join('\\', parts[..i]);

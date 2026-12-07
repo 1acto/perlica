@@ -6,4 +6,16 @@
     <Version>0.1.0</Version>
     <Authors>Perlica contributors</Authors>
   </PropertyGroup>
+
+  <!-- Code quality: .NET analyzers plus Sonar's C# rules. Severities are tuned in .editorconfig. -->
+  <PropertyGroup>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- warnings fail the build on CI (GitHub sets CI=true); locally they stay warnings -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
+  </ItemGroup>
 </Project>

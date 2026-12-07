@@ -120,7 +120,9 @@ public sealed partial class LibraryPage : Page
         var board = new Storyboard();
         var slide = new DoubleAnimation
         {
-            From = open ? 40 : 0, To = open ? 0 : 40, Duration = duration,
+            From = open ? 40 : 0,
+            To = open ? 0 : 40,
+            Duration = duration,
             EasingFunction = new CubicEase { EasingMode = open ? EasingMode.EaseOut : EasingMode.EaseIn },
         };
         Storyboard.SetTarget(slide, DetailSlide);
@@ -211,7 +213,7 @@ public sealed partial class LibraryPage : Page
     // ---- tour ------------------------------------------------------------------------------
 
     /// <summary>Four short tips pointing at the parts of the Library people need first.</summary>
-    public async void StartTour(FrameworkElement versionsNavItem)
+    public async Task StartTourAsync(FrameworkElement versionsNavItem)
     {
         await Task.Delay(400);
         var firstCard = GamesGrid.ContainerFromIndex(0) as FrameworkElement;
@@ -325,8 +327,7 @@ public sealed partial class LibraryPage : Page
     private void OnOpenFolder(object sender, RoutedEventArgs e) { if (FromTag(sender) is { } g) OpenFolder(g.Path); }
     private void OnOpenSelectedFolder(object sender, RoutedEventArgs e) { if (ViewModel.Selected is { } g) OpenFolder(g.Path); }
 
-    private static void OpenFolder(string path) =>
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+    private static void OpenFolder(string path) => Ui.OpenInExplorer(path);
 
     private void OnCopyPath(object sender, RoutedEventArgs e)
     {
@@ -450,42 +451,42 @@ public sealed partial class LibraryPage : Page
 
         if (askChoices)
         {
-        // Channel and DLL can be chosen right here, so a quick install never sends people elsewhere.
-        var chosen = release;
-        var stable = _services.ReleasesFor(Channel.Stable).FirstOrDefault();
-        var nightly = _services.ReleasesFor(Channel.Nightly).FirstOrDefault();
-        var channelPick = new RadioButtons { MaxColumns = 2, Header = "Channel" };
-        channelPick.Items.Add(new RadioButton { Content = $"Stable  ·  {stable?.Tag ?? "unavailable"}", IsEnabled = stable is not null, Tag = stable });
-        channelPick.Items.Add(new RadioButton { Content = $"Nightly  ·  {nightly?.Tag.Replace("nightly-", "") ?? "unavailable"}", IsEnabled = nightly is not null, Tag = nightly });
-        channelPick.SelectedIndex = release.Channel == Channel.Nightly ? 1 : 0;
-        if (release.Tag != (release.Channel == Channel.Nightly ? nightly : stable)?.Tag)
-            channelPick.Header = $"Channel (you picked {release.DisplayName})";
+            // Channel and DLL can be chosen right here, so a quick install never sends people elsewhere.
+            var chosen = release;
+            var stable = _services.ReleasesFor(Channel.Stable).FirstOrDefault();
+            var nightly = _services.ReleasesFor(Channel.Nightly).FirstOrDefault();
+            var channelPick = new RadioButtons { MaxColumns = 2, Header = "Channel" };
+            channelPick.Items.Add(new RadioButton { Content = $"Stable  ·  {stable?.Tag ?? "unavailable"}", IsEnabled = stable is not null, Tag = stable });
+            channelPick.Items.Add(new RadioButton { Content = $"Nightly  ·  {nightly?.Tag.Replace("nightly-", "") ?? "unavailable"}", IsEnabled = nightly is not null, Tag = nightly });
+            channelPick.SelectedIndex = release.Channel == Channel.Nightly ? 1 : 0;
+            if (release.Tag != (release.Channel == Channel.Nightly ? nightly : stable)?.Tag)
+                channelPick.Header = $"Channel (you picked {release.DisplayName})";
 
-        var hint = Dialogs.Text(Core.ProxyNames.Describe(proxy).When, secondary: true);
-        var proxyPick = new ComboBox { Header = "Load OptiScaler as", HorizontalAlignment = HorizontalAlignment.Stretch, DisplayMemberPath = "Name" };
-        foreach (var o in Core.ProxyNames.Options) proxyPick.Items.Add(o);
-        proxyPick.SelectedItem = Core.ProxyNames.Options.FirstOrDefault(o => o.Name == proxy) ?? Core.ProxyNames.Options[0];
-        proxyPick.SelectionChanged += (_, _) => { if (proxyPick.SelectedItem is ProxyOption o) hint.Text = $"{o.Label}. {o.When}"; };
-        hint.Text = $"{Core.ProxyNames.Describe(proxy).Label}. {Core.ProxyNames.Describe(proxy).When}";
+            var hint = Dialogs.Text(Core.ProxyNames.Describe(proxy).When, secondary: true);
+            var proxyPick = new ComboBox { Header = "Load OptiScaler as", HorizontalAlignment = HorizontalAlignment.Stretch, DisplayMemberPath = "Name" };
+            foreach (var o in Core.ProxyNames.Options) proxyPick.Items.Add(o);
+            proxyPick.SelectedItem = Core.ProxyNames.Options.FirstOrDefault(o => o.Name == proxy) ?? Core.ProxyNames.Options[0];
+            proxyPick.SelectionChanged += (_, _) => { if (proxyPick.SelectedItem is ProxyOption o) hint.Text = $"{o.Label}. {o.When}"; };
+            hint.Text = $"{Core.ProxyNames.Describe(proxy).Label}. {Core.ProxyNames.Describe(proxy).When}";
 
-        var body = new StackPanel { Spacing = 14, Width = 420 };
-        body.Children.Add(Dialogs.Text(g.Name));
-        body.Children.Add(channelPick);
-        body.Children.Add(Dialogs.Text("Stable is tested. Nightly has the newest fixes and may break.", secondary: true));
-        body.Children.Add(proxyPick);
-        body.Children.Add(hint);
-        if (!await Dialogs.ConfirmAsync(XamlRoot, "Install OptiScaler", body, "Install")) return;
+            var body = new StackPanel { Spacing = 14, Width = 420 };
+            body.Children.Add(Dialogs.Text(g.Name));
+            body.Children.Add(channelPick);
+            body.Children.Add(Dialogs.Text("Stable is tested. Nightly has the newest fixes and may break.", secondary: true));
+            body.Children.Add(proxyPick);
+            body.Children.Add(hint);
+            if (!await Dialogs.ConfirmAsync(XamlRoot, "Install OptiScaler", body, "Install")) return;
 
-        if ((channelPick.SelectedItem as RadioButton)?.Tag is ReleaseInfo picked && picked.Channel != release.Channel) chosen = picked;
-        release = chosen;
-        if (proxyPick.SelectedItem is ProxyOption po) proxy = po.Name;
+            if ((channelPick.SelectedItem as RadioButton)?.Tag is ReleaseInfo picked && picked.Channel != release.Channel) chosen = picked;
+            release = chosen;
+            if (proxyPick.SelectedItem is ProxyOption po) proxy = po.Name;
         }
 
         var files = await Download(release);
         if (files is null) return;
 
         var onConflict = ConflictResolution.Fail;
-        var skip = g.Skip;
+        var skip = g.SkippedComponents();
         var conflicts = _services.Installer.FindConflicts(g.Path, files, proxy, skip);
         if (conflicts.Count > 0)
         {
@@ -519,7 +520,7 @@ public sealed partial class LibraryPage : Page
         var body = new StackPanel { Spacing = 6, MaxWidth = 440 };
         body.Children.Add(Dialogs.Text(g.Name));
         if (!filesOnly) body.Children.Add(Dialogs.Text($"{Ui.Name(m.Tag, m.Channel)} → {release.DisplayName}{(proxy != m.ProxyName ? $" · as {proxy}" : "")}", secondary: true));
-        var skip = g.Skip;
+        var skip = g.SkippedComponents();
         var adds = m.Skipped.Except(skip, StringComparer.OrdinalIgnoreCase).ToList();
         var drops = skip.Except(m.Skipped, StringComparer.OrdinalIgnoreCase).ToList();
         if (adds.Count > 0) body.Children.Add(Dialogs.Text($"Adds: {ExtraNames(adds)}", secondary: true));

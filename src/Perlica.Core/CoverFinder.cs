@@ -66,7 +66,7 @@ public static partial class CoverFinder
         var close = hits.FirstOrDefault(h =>
         {
             var have = Normalize(h.Name);
-            return !Extras.IsMatch(h.Name) && (have.StartsWith(wanted) || wanted.StartsWith(have));
+            return !Extras.IsMatch(h.Name) && (have.StartsWith(wanted, StringComparison.Ordinal) || wanted.StartsWith(have, StringComparison.Ordinal));
         });
         if (close.Id is not null) return close.Id;
         return hits.Count == 1 && !Extras.IsMatch(hits[0].Name) ? hits[0].Id : null;

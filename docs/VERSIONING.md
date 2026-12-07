@@ -64,7 +64,9 @@ schema change.
 
    Home reads only the first `# ` heading and the line under it, so the newest version must stay
    on top and that line must not start with `-` or `#`.
-3. Commit with the message `Release v0.2.0`.
+3. Commit with the message `chore(release): v0.2.0`. All commits follow
+   [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `refactor:`, `docs:`,
+   `ci:`, `build:`, `test:`, `chore:`, with `!` after the type for a breaking change.
 4. Build and check, without publishing anything:
 
    ```powershell
@@ -72,10 +74,19 @@ schema change.
    ```
 
    It checks that the version, the CHANGELOG heading and the tag agree and that the tree is clean,
-   runs the tests, publishes a self-contained win-x64 build, and writes three things to `artifacts\`:
-   the build folder, `Perlica-0.2.0-win-x64.zip`, and the release notes with the zip's SHA-256.
+   runs the tests, publishes a self-contained win-x64 build and packs it with
+   [Velopack](https://velopack.io). Everything to upload lands in `artifacts\release\`:
+
+   | File | What it is |
+   | --- | --- |
+   | `Perlica-0.2.0-win-x64-Setup.exe` | Installer: per-user, no admin prompt, Start menu and desktop shortcuts, an Installed apps entry |
+   | `Perlica-0.2.0-win-x64-Portable.zip` | Unzip and run, nothing installed |
+   | `PerlicaApp-0.2.0-full.nupkg`, `releases.win.json`, `RELEASES` | Update feed, so a later version can update itself from GitHub Releases |
+
+   The release notes with SHA-256 hashes go to `artifacts\Perlica-0.2.0-win-x64-notes.md`.
    `-Tag` creates the `v0.2.0` tag on HEAD if it doesn't exist yet.
-5. Open `Perlica.exe` from `artifacts\Perlica-0.2.0-win-x64\` and check that it starts.
+5. Check the build: run `Perlica.exe` from `artifacts\Perlica-0.2.0-win-x64\`, or install with the
+   Setup.exe and uninstall it again from Installed apps.
 6. Publish:
 
    ```powershell
@@ -84,11 +95,23 @@ schema change.
 
    This builds once more, then pushes the branch and the tag. The tag starts
    [`.github/workflows/release.yml`](../.github/workflows/release.yml), which runs the same script on
-   GitHub and creates the release with that zip attached (marked pre-release while the version is
-   0.x). The released zip is always GitHub's build, never one from a PC.
+   GitHub and creates the release with every file from `artifacts\release\` attached (marked
+   pre-release while the version has a label or is 0.x). The released files are always GitHub's build,
+   never one from a PC.
 
    Pushing a tag by hand (`git push origin v0.2.0`) does the same. If the tag doesn't match
    `<Version>` and the CHANGELOG, the workflow fails and no release is made.
 
 If a release run fails, fix the cause, delete the tag on both sides
 (`git push origin :refs/tags/v0.2.0`, `git tag -d v0.2.0`), commit the fix, and start again from step 4.
+
+## Installer
+
+- The installer id is `PerlicaApp`, so it installs to `%LOCALAPPDATA%\PerlicaApp`. It must never be
+  `Perlica`: Velopack deletes its install folder on uninstall, and `%LOCALAPPDATA%\Perlica` holds the
+  user's library, settings and downloaded versions. Changing the id later also breaks updates for
+  everyone who installed the old one.
+- `src/Perlica.App/Program.cs` runs Velopack's hooks before WinUI starts; keep that first in `Main`.
+- `vpk` is pinned in `dotnet-tools.json`. Update it together with the `Velopack` package in
+  `Perlica.App.csproj`; the two versions must match.
+- The installer and app aren't code-signed yet, so SmartScreen warns on first run.

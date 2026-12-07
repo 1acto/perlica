@@ -1,5 +1,12 @@
 # Perlica
 
+[![Website](https://img.shields.io/badge/Website-1acto.github.io%2Fpelica-3FA9F5?style=flat-square&logo=githubpages&logoColor=white)](https://1acto.github.io/pelica/)
+[![CI](https://img.shields.io/github/actions/workflow/status/1acto/pelica/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/1acto/pelica/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/1acto/pelica?include_prereleases&style=flat-square&color=8C6BF2)](https://github.com/1acto/pelica/releases)
+[![Windows x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/1acto/pelica/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-34D399?style=flat-square)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/1acto)
+
 A Windows app that installs [OptiScaler](https://github.com/optiscaler/OptiScaler) into your games, switches between Stable and Nightly builds, and removes it cleanly.
 
 > **Unofficial.** Perlica is a community tool. It is not made by or affiliated with the OptiScaler team.

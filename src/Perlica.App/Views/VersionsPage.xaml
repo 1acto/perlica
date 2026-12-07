@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Perlica.App.Views.VersionsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Perlica.App"
+    xmlns:views="using:Perlica.App.Views"
+    Background="Transparent">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="1180" Padding="40,32,40,32" Spacing="20">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Versions" />
+                    <TextBlock x:Name="CheckedText" Style="{StaticResource LabelStyle}" />
+                </StackPanel>
+                <Button Grid.Column="1" VerticalAlignment="Top" AutomationProperties.Name="Check for updates" Click="OnCheck">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                        <TextBlock Text="Check for updates" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <SelectorBar x:Name="ChannelBar" SelectionChanged="OnChannelChanged">
+                <SelectorBarItem IsSelected="True" Tag="Stable" Text="Stable" />
+                <SelectorBarItem Tag="Nightly" Text="Nightly" />
+            </SelectorBar>
+
+            <!--  Newest release, highlighted, with its notes  -->
+            <Border x:Name="Hero" Padding="24,20" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="1" CornerRadius="10">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#263FA9F5" />
+                        <GradientStop Offset="1" Color="#0A8C6BF2" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Border Padding="8,1" VerticalAlignment="Center" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="10">
+                                    <TextBlock x:Name="HeroBadge" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" Text="LATEST" />
+                                </Border>
+                                <TextBlock x:Name="HeroDate" VerticalAlignment="Center" Style="{StaticResource LabelStyle}" />
+                            </StackPanel>
+                            <TextBlock x:Name="HeroName" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock x:Name="HeroInfo" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Top" Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="HeroGitHub" Click="OnHeroGitHub" Content="Read on GitHub" />
+                            <Button x:Name="HeroDownload" Click="OnHeroDownload" Content="Download" Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer MaxHeight="320">
+                        <ContentControl x:Name="HeroNotes" HorizontalContentAlignment="Stretch" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Earlier versions" />
+            <ListView x:Name="List" Margin="-12,0" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnRowClick">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="views:VersionRow">
+                        <Grid Padding="0,10" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind Name}" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Date}" />
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Info}" TextTrimming="CharacterEllipsis" />
+                            <Button Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind MenuLabel}" Content="&#xE712;" FontFamily="{ThemeResource SymbolThemeFontFamily}">
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem Click="OnChangelog" Tag="{x:Bind}" Text="Read on GitHub" />
+                                        <MenuFlyoutItem Click="OnDownload" IsEnabled="{x:Bind CanDownload}" Tag="{x:Bind}" Text="Download" />
+                                        <MenuFlyoutItem Click="OnDelete" IsEnabled="{x:Bind CanDelete}" Tag="{x:Bind}" Text="Delete from cache" ToolTipService.ToolTip="{x:Bind DeleteHint}" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="CacheText" VerticalAlignment="Center" Style="{StaticResource LabelStyle}" />
+                <Button Grid.Column="1" Click="OnOpenCache" Content="Open cache folder" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

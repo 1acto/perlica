@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Perlica.App.Views.LogoMark"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.AccessibilityView="Raw">
+    <!--  Perlica mark: a rising line that turns into an "up-scale" arrow  -->
+    <Viewbox>
+        <Grid Width="48" Height="48">
+            <Rectangle RadiusX="12" RadiusY="12">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#7FE0FF" />
+                        <GradientStop Offset="0.55" Color="#3FA9F5" />
+                        <GradientStop Offset="1" Color="#8C6BF2" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Path
+                Data="M10,30 L19,21 L26,28 L38,16 M28,16 L38,16 L38,26"
+                Stroke="#06263A"
+                StrokeEndLineCap="Round"
+                StrokeLineJoin="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="4" />
+        </Grid>
+    </Viewbox>
+</UserControl>

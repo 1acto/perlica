@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Perlica.App.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Perlica.App"
+    xmlns:core="using:Perlica.Core"
+    xmlns:vm="using:Perlica.App.ViewModels"
+    Background="Transparent"
+    AllowDrop="True"
+    DragOver="OnDragOver"
+    Drop="OnDrop"
+    NavigationCacheMode="Required">
+
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="F5" Invoked="OnRescanAccelerator" />
+        <KeyboardAccelerator Key="O" Modifiers="Control" Invoked="OnAddAccelerator" />
+        <KeyboardAccelerator Key="Escape" Invoked="OnEscape" />
+    </Page.KeyboardAccelerators>
+
+    <Page.Resources>
+        <!--  Aura breathing loop: two soft lights drifting slowly behind the content  -->
+        <Storyboard x:Name="AuraLoop" AutoReverse="True" RepeatBehavior="Forever">
+            <DoubleAnimation Storyboard.TargetName="AuraATransform" Storyboard.TargetProperty="TranslateX" From="0" To="-60" Duration="0:0:9">
+                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="AuraATransform" Storyboard.TargetProperty="ScaleX" From="1" To="1.12" Duration="0:0:9">
+                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="AuraATransform" Storyboard.TargetProperty="ScaleY" From="1" To="1.12" Duration="0:0:9">
+                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="AuraBTransform" Storyboard.TargetProperty="TranslateY" From="0" To="-80" Duration="0:0:12">
+                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="AuraBTransform" Storyboard.TargetProperty="TranslateX" From="0" To="70" Duration="0:0:12">
+                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+        <!--  Label/value row used in the facts list  -->
+        <Style x:Key="FactLabel" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <!--
+            Card: the eye reads it top to bottom in a fixed order
+            1. status pill (same corner on every card, icon + word + colour)
+            2. game name   3. what is installed (always the same kind of fact)
+        -->
+        <DataTemplate x:Key="CardTemplate" x:DataType="vm:GameViewModel">
+            <Grid
+                Width="164"
+                Padding="6,6,6,10"
+                AutomationProperties.Name="{x:Bind CardLabel, Mode=OneWay}"
+                PointerEntered="OnCardPointerEntered"
+                PointerExited="OnCardPointerExited"
+                RowSpacing="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ContextFlyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Click="OnOpenFolder" Tag="{x:Bind}" Text="Open game folder">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE838;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem Click="OnCopyPath" Tag="{x:Bind}" Text="Copy path">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Click="OnUninstallFromMenu" IsEnabled="{x:Bind IsInstalled, Mode=OneWay}" Tag="{x:Bind}" Text="Uninstall OptiScaler">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem Click="OnRemoveFromLibrary" Tag="{x:Bind}" Text="Remove from library">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE711;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Grid.ContextFlyout>
+
+                <Grid Height="228" Margin="0,0,0,8" CornerRadius="6">
+                    <Grid Background="{x:Bind CoverBrush}" Opacity="{x:Bind CoverOpacity, Mode=OneWay}">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="56" FontWeight="Bold" Foreground="#D9FFFFFF" Text="{x:Bind Initial}" Visibility="{x:Bind app:Ui.Hidden(CoverReady), Mode=OneWay}" />
+                        <Image Source="{x:Bind Cover, Mode=OneWay}" Stretch="UniformToFill" />
+                    </Grid>
+
+                    <!--  1. status pill  -->
+                    <Border
+                        Margin="8"
+                        Padding="8,3,10,3"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Visibility="{x:Bind app:Ui.Visible(ShowPill), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon FontSize="12" Foreground="{x:Bind StatusBrush, Mode=OneWay}" Glyph="{x:Bind StatusGlyph, Mode=OneWay}" />
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{x:Bind StatusBrush, Mode=OneWay}" Text="{x:Bind PillText, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button
+                        Margin="8"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Bottom"
+                        Click="OnQuickAction"
+                        Content="{x:Bind QuickText, Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Tag="{x:Bind}"
+                        Visibility="{x:Bind app:Ui.Visible(ShowQuick), Mode=OneWay}" />
+                </Grid>
+
+                <!--  2. name  -->
+                <TextBlock
+                    Grid.Row="1"
+                    Padding="2,0"
+                    FontWeight="SemiBold"
+                    MaxLines="1"
+                    Text="{x:Bind Name}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{x:Bind Name}" />
+                <!--  3. what is installed  -->
+                <TextBlock
+                    Grid.Row="2"
+                    Padding="2,0"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    MaxLines="1"
+                    Text="{x:Bind VersionLine, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid>
+        <!--  Aura: soft light tinted by the selected game. Decorative only.  -->
+        <Grid AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+            <Ellipse x:Name="AuraA" Width="760" Height="760" Margin="0,-300,-160,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop x:Name="AuraAInner" Offset="0" Color="#5560CDFF" />
+                        <GradientStop x:Name="AuraAMid" Offset="0.45" Color="#2260CDFF" />
+                        <GradientStop x:Name="AuraAOuter" Offset="1" Color="#0060CDFF" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="AuraATransform" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse x:Name="AuraB" Width="620" Height="620" Margin="-220,0,0,-260" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop x:Name="AuraBInner" Offset="0" Color="#33A78BFA" />
+                        <GradientStop x:Name="AuraBOuter" Offset="1" Color="#00A78BFA" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="AuraBTransform" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+        </Grid>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!--  ===== Library list =====  -->
+            <GridView
+                x:Name="GamesGrid"
+                Padding="32,0,32,32"
+                IsItemClickEnabled="True"
+                ItemClick="OnGameClick"
+                ItemTemplate="{StaticResource CardTemplate}"
+                ItemsSource="{x:Bind ViewModel.Games}"
+                SingleSelectionFollowsFocus="False"
+                SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay, Converter={StaticResource PassThrough}}"
+                SelectionMode="Single">
+                <GridView.Header>
+                    <StackPanel Padding="0,24,0,12" Spacing="20">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Library" />
+                            <Button Grid.Column="1" AutomationProperties.Name="Rescan" Click="OnRescan" IsEnabled="{x:Bind app:Ui.Not(ViewModel.IsScanning), Mode=OneWay}" ToolTipService.ToolTip="Rescan Steam and check for new versions (F5)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                                    <TextBlock Text="Rescan" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="AddGameButton" AutomationProperties.Name="Add game" Grid.Column="2" Click="OnAddGame" ToolTipService.ToolTip="Add a game by choosing its .exe (Ctrl+O)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="14" Glyph="&#xE710;" />
+                                    <TextBlock Text="Add game" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <ProgressBar IsIndeterminate="True" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsScanning), Mode=OneWay}" />
+
+                        <!--  Things to act on come first, each with its own button  -->
+                        <StackPanel Spacing="10" Visibility="{x:Bind app:Ui.Visible(ViewModel.HasAttention), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Needs attention" />
+                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Attention}">
+                                <ItemsRepeater.Layout>
+                                    <UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="300" MinRowSpacing="12" />
+                                </ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GameViewModel">
+                                        <Border Style="{StaticResource CardStyle}">
+                                            <Grid ColumnSpacing="14">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon VerticalAlignment="Center" FontSize="18" Foreground="{x:Bind StatusBrush, Mode=OneWay}" Glyph="{x:Bind StatusGlyph, Mode=OneWay}" />
+                                                <Grid Grid.Column="1" Width="36" Height="52" Background="{x:Bind CoverBrush}" CornerRadius="4">
+                                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Foreground="#E6FFFFFF" Text="{x:Bind Initial}" />
+                                                    <Image Source="{x:Bind Cover, Mode=OneWay}" Stretch="UniformToFill" />
+                                                </Grid>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind AttentionText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Button Grid.Column="3" VerticalAlignment="Center" Click="OnQuickAction" Content="{x:Bind QuickText, Mode=OneWay}" IsEnabled="{x:Bind CanAct, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" Tag="{x:Bind}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+
+                        <!--  Filters carry counts so the user knows what's behind each one before clicking  -->
+                        <SelectorBar x:Name="FilterBar" SelectionChanged="OnFilterChanged">
+                            <SelectorBarItem IsSelected="True" Tag="All" Text="{x:Bind ViewModel.AllLabel, Mode=OneWay}" />
+                            <SelectorBarItem Tag="Installed" Text="{x:Bind ViewModel.InstalledLabel, Mode=OneWay}" />
+                            <SelectorBarItem Tag="Updates" Text="{x:Bind ViewModel.UpdatesLabel, Mode=OneWay}" />
+                            <SelectorBarItem Tag="Issues" Text="{x:Bind ViewModel.IssuesLabel, Mode=OneWay}" />
+                        </SelectorBar>
+
+                        <!--  A filter with nothing in it says so, instead of a blank area  -->
+                        <StackPanel Padding="0,32" HorizontalAlignment="Center" Spacing="10" Visibility="{x:Bind app:Ui.Visible(ViewModel.NoMatches), Mode=OneWay}">
+                            <FontIcon HorizontalAlignment="Center" FontSize="32" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Glyph="&#xE73E;" />
+                            <TextBlock HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.NoMatchesText, Mode=OneWay}" TextAlignment="Center" />
+                            <HyperlinkButton HorizontalAlignment="Center" Click="OnShowAll" Content="Show all games" />
+                        </StackPanel>
+
+                        <StackPanel Padding="0,48" HorizontalAlignment="Center" Spacing="12" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsEmpty), Mode=OneWay}">
+                            <FontIcon HorizontalAlignment="Center" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Glyph="&#xE7FC;" />
+                            <TextBlock MaxWidth="360" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.EmptyText}" TextAlignment="Center" TextWrapping="Wrap" />
+                            <Button HorizontalAlignment="Center" Click="OnAddGame" Content="Add game" Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </GridView.Header>
+            </GridView>
+
+            <!--  Drop overlay  -->
+            <Border
+                x:Name="DropOverlay"
+                Grid.ColumnSpan="2"
+                Margin="24"
+                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                BorderThickness="2"
+                CornerRadius="8"
+                IsHitTestVisible="False"
+                Visibility="Collapsed">
+                <Border.Background>
+                    <SolidColorBrush Opacity="0.6" Color="{ThemeResource SolidBackgroundFillColorBase}" />
+                </Border.Background>
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" Text="Drop .exe to add" />
+            </Border>
+
+            <!--  Results and warnings float over the bottom of the list so they're seen whatever is scrolled  -->
+            <InfoBar
+                MaxWidth="720"
+                Margin="32,0,32,24"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Bottom"
+                Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+                Title="{x:Bind ViewModel.MessageTitle, Mode=OneWay}"
+                Closed="OnMessageClosed"
+                IsOpen="{x:Bind app:Ui.HasText(ViewModel.Message), Mode=OneWay}"
+                Message="{x:Bind ViewModel.Message, Mode=OneWay}"
+                Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}" />
+
+            <Grid x:Name="TourHost" Grid.ColumnSpan="2" />
+
+            <!--
+                ===== Game panel =====
+                Hidden until a game is opened, then docks to the right and the grid makes room.
+                The library stays visible and usable next to it. Close with the X or Esc.
+            -->
+            <Grid x:Name="DetailHost" Grid.Column="1" Visibility="Collapsed">
+                <Border
+                    x:Name="DetailPanel"
+                    Width="392"
+                    Margin="0,0,8,8"
+                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="DetailSlide" X="440" />
+                    </Border.RenderTransform>
+                    <Grid>
+                    <Button
+                        Margin="0,12,12,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Canvas.ZIndex="1"
+                        AutomationProperties.Name="Close"
+                        Click="OnCloseDetail"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Close (Esc)">
+                        <FontIcon FontSize="14" Glyph="&#xE711;" />
+                    </Button>
+                    <ScrollViewer x:Name="DetailScroll">
+                        <StackPanel Padding="24,20,24,32" Spacing="20">
+
+                            <!--  Who  -->
+                            <Grid Margin="0,0,36,0" ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="56" Height="84" Background="{x:Bind ViewModel.Selected.CoverBrush, Mode=OneWay}" CornerRadius="4">
+                                    <TextBlock Margin="6" VerticalAlignment="Bottom" FontSize="24" FontWeight="Bold" Foreground="#D9FFFFFF" Text="{x:Bind ViewModel.Selected.Initial, Mode=OneWay}" />
+                                    <Image Source="{x:Bind ViewModel.Selected.Cover, Mode=OneWay}" Stretch="UniformToFill" />
+                                </Grid>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind ViewModel.Selected.Name, Mode=OneWay}" TextWrapping="Wrap" />
+                            </Grid>
+
+                            <!--  State in one sentence, with icon + colour  -->
+                            <Border Padding="14,12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon VerticalAlignment="Center" FontSize="20" Foreground="{x:Bind ViewModel.Selected.StatusBrush, Mode=OneWay}" Glyph="{x:Bind ViewModel.Selected.StatusGlyph, Mode=OneWay}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.Selected.HeadlineText, Mode=OneWay}" TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+
+                            <InfoBar
+                                Title="Choose the game's .exe"
+                                IsClosable="False"
+                                IsOpen="{x:Bind ViewModel.Selected.ShowExeWarning, Mode=OneWay}"
+                                Message="{x:Bind ViewModel.Selected.ExeWarning, Mode=OneWay}"
+                                Severity="Warning"
+                                Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.ShowExeWarning), Mode=OneWay}">
+                                <InfoBar.Content>
+                                    <StackPanel Margin="0,0,0,12" Orientation="Horizontal" Spacing="8">
+                                        <Button Click="OnChooseExe" Content="Choose .exe…" IsEnabled="{x:Bind ViewModel.Selected.CanChangeExe, Mode=OneWay}" />
+                                        <Button Click="OnChooseFolder" Content="Choose folder…" IsEnabled="{x:Bind ViewModel.Selected.CanChangeExe, Mode=OneWay}" />
+                                    </StackPanel>
+                                </InfoBar.Content>
+                            </InfoBar>
+
+                            <InfoBar
+                                Title="Needs administrator"
+                                IsClosable="False"
+                                IsOpen="{x:Bind ViewModel.Selected.NeedsAdmin, Mode=OneWay}"
+                                Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.NeedsAdmin), Mode=OneWay}"
+                                Message="{x:Bind ViewModel.Selected.AdminText, Mode=OneWay}"
+                                Severity="Informational" />
+
+                            <InfoBar
+                                Title="Anti-cheat"
+                                IsClosable="False"
+                                IsOpen="{x:Bind app:Ui.HasText(ViewModel.Selected.AntiCheatText), Mode=OneWay}"
+                                Visibility="{x:Bind app:Ui.NotEmpty(ViewModel.Selected.AntiCheatText), Mode=OneWay}"
+                                Message="{x:Bind ViewModel.Selected.AntiCheatText, Mode=OneWay}"
+                                Severity="Warning" />
+
+                            <!--  Facts: fixed labels left, values right, same order for every game  -->
+                            <Grid ColumnSpacing="16" RowSpacing="10" Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.IsInstalled), Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource FactLabel}" Text="Installed" />
+                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{x:Bind app:Ui.Name(ViewModel.Selected.Manifest.Tag, ViewModel.Selected.Manifest.Channel), Mode=OneWay}" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource FactLabel}" Text="Latest" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Foreground="{x:Bind ViewModel.Selected.StatusBrush, Mode=OneWay}" Text="{x:Bind ViewModel.Selected.LatestText, Mode=OneWay}" />
+                                <TextBlock Grid.Row="2" Style="{StaticResource FactLabel}" Text="Loaded as" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.Selected.Manifest.ProxyName, Mode=OneWay}" />
+                                <TextBlock Grid.Row="3" Style="{StaticResource FactLabel}" Text="Changed" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.Selected.LastChanged, Mode=OneWay}" />
+                            </Grid>
+
+                            <!--  The one thing to do  -->
+                            <StackPanel Spacing="6">
+                                <Button
+                                    Height="40"
+                                    HorizontalAlignment="Stretch"
+                                    Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.ShowPrimary), Mode=OneWay}"
+                                    Click="OnDetailAction"
+                                    Content="{x:Bind ViewModel.Selected.DetailText, Mode=OneWay}"
+                                    IsEnabled="{x:Bind app:Ui.IsAction(ViewModel.Selected.DetailAction), Mode=OneWay}"
+                                    Style="{StaticResource AccentButtonStyle}" />
+                                <TextBlock
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.Selected.ActionHint, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind app:Ui.NotEmpty(ViewModel.Selected.ActionHint), Mode=OneWay}" />
+                            </StackPanel>
+
+                            <!--  Roll back and Uninstall right under the main action, where people look for them  -->
+                            <Grid ColumnSpacing="8" Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.IsInstalled), Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button HorizontalAlignment="Stretch" AutomationProperties.Name="Roll back" Click="OnRollback" IsEnabled="{x:Bind ViewModel.Selected.HasRollback, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Selected.RollbackText, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+                                        <TextBlock Text="Roll back" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Uninstall" Click="OnUninstall" IsEnabled="{x:Bind ViewModel.Selected.CanAct, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                                        <TextBlock Text="Uninstall" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="OptiScaler settings" Click="OnEditConfig" Padding="14,10" Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.HasConfig), Mode=OneWay}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon VerticalAlignment="Center" FontSize="16" Glyph="&#xE713;" />
+                                    <StackPanel Grid.Column="1" Spacing="1">
+                                        <TextBlock Text="OptiScaler settings" />
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Upscaler, frame generation, menu and more" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" VerticalAlignment="Center" FontSize="12" Glyph="&#xE76C;" />
+                                </Grid>
+                            </Button>
+
+                            <!--  Choices are tucked away; defaults are good for most people  -->
+                            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Version, DLL and extra files" Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.CanChoose), Mode=OneWay}">
+                                <Expander.Header>
+                                    <StackPanel Padding="0,8" Spacing="2">
+                                        <TextBlock Text="Version, DLL and extra files" />
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Selected.OptionsSummary, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel Spacing="16">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="Channel" />
+                                        <Grid Padding="2" Background="{ThemeResource ControlAltFillColorTertiaryBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" ColumnSpacing="2" CornerRadius="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <!--  OneWay + Checked handler: a TwoWay pair lets the unchecking button undo the click  -->
+                                            <RadioButton Checked="OnChannelChecked" Content="Stable" GroupName="Channel" IsChecked="{x:Bind ViewModel.Selected.IsStable, Mode=OneWay}" Style="{StaticResource SegmentStyle}" Tag="Stable" />
+                                            <RadioButton Grid.Column="1" Checked="OnChannelChecked" Content="Nightly" GroupName="Channel" IsChecked="{x:Bind ViewModel.Selected.IsNightly, Mode=OneWay}" Style="{StaticResource SegmentStyle}" Tag="Nightly" />
+                                        </Grid>
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="Stable is tested. Nightly has the newest fixes and may break." TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="Version" />
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox
+                                                HorizontalAlignment="Stretch"
+                                                AutomationProperties.Name="Version"
+                                                ItemsSource="{x:Bind ViewModel.Selected.AvailableReleases, Mode=OneWay}"
+                                                PlaceholderText="No versions loaded"
+                                                SelectedItem="{x:Bind ViewModel.Selected.SelectedRelease, Mode=TwoWay, Converter={StaticResource PassThrough}}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="core:ReleaseInfo">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{x:Bind DisplayName}" />
+                                                            <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="{x:Bind app:Ui.ReleaseDate(PublishedAt)}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <ToggleButton
+                                                Grid.Column="1"
+                                                AutomationProperties.Name="Pin version"
+                                                IsChecked="{x:Bind ViewModel.Selected.IsPinned, Mode=TwoWay}"
+                                                IsEnabled="{x:Bind ViewModel.Selected.IsInstalled, Mode=OneWay}"
+                                                ToolTipService.ToolTip="Pin: stop offering updates for this game">
+                                                <FontIcon FontSize="14" Glyph="&#xE718;" />
+                                            </ToggleButton>
+                                        </Grid>
+                                        <HyperlinkButton Padding="0" Click="OnChangelog" Content="What's new in this version" FontSize="12" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="Load OptiScaler as" />
+                                        <!--  Each name says when to use it, in the order to try them  -->
+                                        <ComboBox
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.Name="Proxy DLL"
+                                            ItemsSource="{x:Bind ProxyOptions}"
+                                            SelectedValue="{x:Bind ViewModel.Selected.SelectedProxy, Mode=TwoWay, Converter={StaticResource PassThrough}}"
+                                            SelectedValuePath="Name">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="core:ProxyOption">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{x:Bind When}">
+                                                        <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" />
+                                                        <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Label}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Border Padding="10,8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Glyph="&#xE946;" />
+                                                <TextBlock Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Selected.ProxyHint, Mode=OneWay}" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="Not sure? Keep dxgi.dll. If the OptiScaler menu (Insert) doesn't appear in game, try the next name in the list." TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!--  Optional files: on by default, so the common case needs no thought  -->
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="Extra files" />
+                                        <ItemsControl ItemsSource="{x:Bind ViewModel.Selected.Extras, Mode=OneWay}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ExtraChoice">
+                                                    <CheckBox Margin="0,0,0,6" AutomationProperties.Name="{x:Bind Name}" IsChecked="{x:Bind IsOn, Mode=TwoWay}" IsEnabled="{x:Bind InRelease, Mode=OneWay}">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Text="{x:Bind Name}" />
+                                                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Note, Mode=OneWay}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="Not sure? Leave both on. They do nothing unless a setting uses them." TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!--  Exactly what lands in the game folder, before anything is copied  -->
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="Files that go into the game folder" />
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" Text="{x:Bind ViewModel.Selected.PlannedFilesText, Mode=OneWay}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Expander>
+
+
+                            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Bind ViewModel.Selected.FilesHeader, Mode=OneWay}" Header="{x:Bind ViewModel.Selected.FilesHeader, Mode=OneWay}" Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.IsInstalled), Mode=OneWay}">
+                                <StackPanel Spacing="10">
+                                    <ItemsControl ItemsSource="{x:Bind ViewModel.Selected.Files, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="core:FileStatus">
+                                                <Grid Padding="0,3" ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <FontIcon FontSize="12" Foreground="{x:Bind app:Ui.FileBrush(Check)}" Glyph="{x:Bind app:Ui.FileGlyph(Check, IsBackup)}" />
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock FontSize="12" Text="{x:Bind Path}" TextWrapping="Wrap" />
+                                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="{x:Bind app:Ui.FileLabel(Check, IsBackup)}" Visibility="{x:Bind app:Ui.FileLabelVisibility(Check, IsBackup)}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Click="OnVerify" Content="Check files again" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Header="History" Visibility="{x:Bind app:Ui.Visible(ViewModel.Selected.IsInstalled), Mode=OneWay}">
+                                <ItemsControl ItemsSource="{x:Bind ViewModel.Selected.History, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:HistoryItem">
+                                            <StackPanel Padding="0,0,0,10" Spacing="2">
+                                                <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="{x:Bind Date}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
+
+                            <!--  Where  -->
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource LabelStyle}" Text="OptiScaler goes next to" />
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Text="{x:Bind ViewModel.Selected.ExeName, Mode=OneWay}" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" Text="{x:Bind ViewModel.Selected.Path, Mode=OneWay}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <HyperlinkButton Padding="0" Click="OnOpenSelectedFolder" Content="Open folder" FontSize="12" />
+                                    <HyperlinkButton Padding="0" Click="OnChooseExe" Content="Change .exe" FontSize="12" IsEnabled="{x:Bind ViewModel.Selected.CanChangeExe, Mode=OneWay}" ToolTipService.ToolTip="Uninstall OptiScaler first to move it" />
+                                    <HyperlinkButton Padding="0" Click="OnChooseFolder" Content="Change folder" FontSize="12" IsEnabled="{x:Bind ViewModel.Selected.CanChangeExe, Mode=OneWay}" ToolTipService.ToolTip="Uninstall OptiScaler first to move it" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

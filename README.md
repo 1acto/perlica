@@ -4,10 +4,10 @@
 
 # Perlica
 
-[![Website](https://img.shields.io/badge/Website-1acto.github.io%2Fpelica-3FA9F5?style=flat-square&logo=githubpages&logoColor=white)](https://1acto.github.io/pelica/)
-[![CI](https://img.shields.io/github/actions/workflow/status/1acto/pelica/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/1acto/pelica/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/1acto/pelica?include_prereleases&style=flat-square&color=8C6BF2)](https://github.com/1acto/pelica/releases)
-[![Windows x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/1acto/pelica/releases)
+[![Website](https://img.shields.io/badge/Website-1acto.github.io%2Fperlica-3FA9F5?style=flat-square&logo=githubpages&logoColor=white)](https://1acto.github.io/perlica/)
+[![CI](https://img.shields.io/github/actions/workflow/status/1acto/perlica/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/1acto/perlica/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/1acto/perlica?include_prereleases&style=flat-square&color=8C6BF2)](https://github.com/1acto/perlica/releases)
+[![Windows x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/1acto/perlica/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-34D399?style=flat-square)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/1acto)
 
@@ -19,7 +19,7 @@ A free Windows app that puts [OptiScaler](https://github.com/optiscaler/OptiScal
 
 ## Download & get started
 
-Grab the latest build from [**Releases**](https://github.com/1acto/pelica/releases) (Windows 10 22H2 or Windows 11, 64-bit) — either the installer (`Setup.exe`) or the portable `.zip` (unzip and run).
+Grab the latest build from [**Releases**](https://github.com/1acto/perlica/releases) (Windows 10 22H2 or Windows 11, 64-bit) — either the installer (`Setup.exe`) or the portable `.zip` (unzip and run).
 
 1. **Open Perlica** — your Steam games show up automatically. For any other PC game, drag and drop its `.exe` onto the window.
 2. **Click Install** — Perlica downloads OptiScaler and handles all the setup for you.
@@ -47,8 +47,8 @@ Bug reports, ideas, and pull requests are welcome. Commits follow [Conventional 
 Requirements: Windows 10 22H2 or 11 (x64) and the **.NET 10 SDK**. Visual Studio with the *WinUI application development* workload is optional.
 
 ```powershell
-git clone https://github.com/1acto/pelica.git
-cd pelica
+git clone https://github.com/1acto/perlica.git
+cd perlica
 dotnet build src/Perlica.App
 dotnet test --project tests/Perlica.Core.Tests
 ```

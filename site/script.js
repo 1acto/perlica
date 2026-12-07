@@ -2,7 +2,7 @@
   'use strict';
 
   var STORAGE_KEY = 'perlica-theme';
-  var RELEASES_API = 'https://api.github.com/repos/1acto/pelica/releases?per_page=5';
+  var RELEASES_API = 'https://api.github.com/repos/1acto/perlica/releases?per_page=5';
 
   /* ---- 1. Branded Preloader & Hero Entrance ---- */
   function initPreloader() {

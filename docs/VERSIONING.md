@@ -82,5 +82,13 @@ schema change.
    .\scripts\release.ps1 -Publish
    ```
 
-   This pushes the branch and the tag, then creates the GitHub release with the zip attached
-   (marked pre-release while the version is 0.x). It refuses if that release already exists.
+   This builds once more, then pushes the branch and the tag. The tag starts
+   [`.github/workflows/release.yml`](../.github/workflows/release.yml), which runs the same script on
+   GitHub and creates the release with that zip attached (marked pre-release while the version is
+   0.x). The released zip is always GitHub's build, never one from a PC.
+
+   Pushing a tag by hand (`git push origin v0.2.0`) does the same. If the tag doesn't match
+   `<Version>` and the CHANGELOG, the workflow fails and no release is made.
+
+If a release run fails, fix the cause, delete the tag on both sides
+(`git push origin :refs/tags/v0.2.0`, `git tag -d v0.2.0`), commit the fix, and start again from step 4.

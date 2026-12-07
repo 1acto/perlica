@@ -24,4 +24,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Perlica.Core\Perlica.Core.csproj" />
   </ItemGroup>
+  <!-- dotnet publish leaves out the app's own resource index, and the app can't start without it -->
+  <Target Name="PublishAppPri" AfterTargets="Publish">
+    <Copy SourceFiles="$(OutDir)$(TargetName).pri" DestinationFolder="$(PublishDir)" Condition="Exists('$(OutDir)$(TargetName).pri')" />
+  </Target>
 </Project>

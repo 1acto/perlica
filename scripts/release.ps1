@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds a Perlica release and, with -Publish, pushes it to GitHub Releases.
+    Builds a Perlica release. With -Publish, pushes the tag so GitHub Actions builds and releases it.
 
 .DESCRIPTION
     Reads the version from Directory.Build.props and checks that everything agrees with it:
@@ -8,25 +8,27 @@
     Then it runs the tests, publishes a self-contained win-x64 build, zips it, and writes release notes
     (the CHANGELOG section plus the zip's SHA-256) into artifacts\.
 
-    Without -Publish nothing leaves this machine. With -Publish it pushes the commit and tag, then
-    creates the GitHub release with the zip attached (marked pre-release while the version is 0.x).
+    Without -Publish nothing leaves this machine: use it to try the build before releasing.
+    With -Publish it then pushes the branch and the tag. Pushing a v* tag starts
+    .github/workflows/release.yml, which runs this same script on GitHub and creates the release
+    from that build, so every published zip is built by GitHub, not on someone's PC.
 
     See docs\VERSIONING.md for when to bump which number.
 
 .EXAMPLE
-    .\scripts\release.ps1
-    Build and check only. Look at artifacts\ before publishing.
+    .\scripts\release.ps1 -Tag
+    Tag HEAD if needed, build and check. Look at artifacts\ before publishing.
 
 .EXAMPLE
     .\scripts\release.ps1 -Publish
 #>
 [CmdletBinding()]
 param(
-    # Push and create the GitHub release. Off by default.
+    # After a successful build, push the branch and tag. GitHub Actions does the rest.
     [switch]$Publish,
     # Create the vX.Y.Z tag on HEAD if it doesn't exist yet.
     [switch]$Tag,
-    # Skip dotnet test (only for re-running after a failed upload).
+    # Skip dotnet test.
     [switch]$SkipTests
 )
 
@@ -96,7 +98,9 @@ Run dotnet @('publish', 'src\Perlica.App\Perlica.App.csproj', '--nologo', '-c', 
     '--self-contained', 'true', '-p:DebugType=None', '-p:DebugSymbols=false', '-o', $outDir)
 
 $exe = Join-Path $outDir 'Perlica.exe'
-if (-not (Test-Path $exe)) { Fail "Perlica.exe is missing from $outDir" }
+foreach ($required in @('Perlica.exe', 'Perlica.pri', 'CHANGELOG.md')) {
+    if (-not (Test-Path (Join-Path $outDir $required))) { Fail "$required is missing from $outDir" }
+}
 $built = (Get-Item $exe).VersionInfo.ProductVersion
 if (-not "$built".StartsWith($version)) { Fail "Perlica.exe says version '$built', expected $version" }
 
@@ -128,25 +132,30 @@ Write-Host "  zip    $zip ($sizeMb MB)"
 Write-Host "  sha256 $hash"
 Write-Host "  notes  $notesPath"
 
+# on GitHub Actions, hand the paths to the release step
+if ($env:GITHUB_OUTPUT) {
+    Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8 -Value @(
+        "version=$version", "tag=$tagName", "zip=$zip", "notes=$notesPath",
+        "prerelease=$($isPrerelease.ToString().ToLowerInvariant())")
+    exit 0
+}
+
 if (-not $Publish) {
     Write-Host ''
     Write-Host "Nothing was pushed. Try $exe, then run again with -Publish." -ForegroundColor Yellow
     exit 0
 }
 
-# ---- 7. Publish ----
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail 'GitHub CLI (gh) is not installed.' }
-& gh release view $tagName *> $null
-if ($LASTEXITCODE -eq 0) { Fail "A GitHub release for $tagName already exists." }
-
-Step 'Pushing commit and tag'
+# ---- 7. Push; GitHub Actions builds and releases from the tag ----
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()
+if ($branch -eq 'HEAD') { Fail 'HEAD is detached. Check out the branch you are releasing from.' }
+
+Step "Pushing $branch and $tagName"
 Run git @('push', 'origin', $branch)
 Run git @('push', 'origin', $tagName)
 
-Step 'Creating GitHub release'
-$ghArgs = @('release', 'create', $tagName, $zip, '--title', "Perlica $version", '--notes-file', $notesPath, '--verify-tag')
-if ($isPrerelease) { $ghArgs += '--prerelease' }
-Run gh $ghArgs
-
-Write-Host "Released $tagName" -ForegroundColor Green
+$url = (git remote get-url origin).Trim() -replace '\.git$', ''
+Write-Host ''
+Write-Host "Pushed $tagName. GitHub Actions is building the release now:" -ForegroundColor Green
+Write-Host "  $url/actions"
+Write-Host "  It appears under $url/releases when the build finishes."

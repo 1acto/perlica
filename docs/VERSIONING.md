@@ -64,7 +64,23 @@ schema change.
 
    Home reads only the first `# ` heading and the line under it, so the newest version must stay
    on top and that line must not start with `-` or `#`.
-3. Run the tests: `dotnet test`.
-4. Commit with the message `Release v0.2.0`.
-5. Tag that commit: `git tag -a v0.2.0 -m "Perlica 0.2.0"`.
-6. Push the commit and the tag together: `git push --follow-tags`.
+3. Commit with the message `Release v0.2.0`.
+4. Build and check, without publishing anything:
+
+   ```powershell
+   .\scripts\release.ps1 -Tag
+   ```
+
+   It checks that the version, the CHANGELOG heading and the tag agree and that the tree is clean,
+   runs the tests, publishes a self-contained win-x64 build, and writes three things to `artifacts\`:
+   the build folder, `Perlica-0.2.0-win-x64.zip`, and the release notes with the zip's SHA-256.
+   `-Tag` creates the `v0.2.0` tag on HEAD if it doesn't exist yet.
+5. Open `Perlica.exe` from `artifacts\Perlica-0.2.0-win-x64\` and check that it starts.
+6. Publish:
+
+   ```powershell
+   .\scripts\release.ps1 -Publish
+   ```
+
+   This pushes the branch and the tag, then creates the GitHub release with the zip attached
+   (marked pre-release while the version is 0.x). It refuses if that release already exists.

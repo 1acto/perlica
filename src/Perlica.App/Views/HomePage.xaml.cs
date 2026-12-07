@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Reflection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -18,7 +17,7 @@ public sealed partial class HomePage : Page
     public HomePage()
     {
         InitializeComponent();
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        var version = Ui.AppVersion;
         AppVersionText.Text = $"Version {version}";
 
         var path = Path.Combine(AppContext.BaseDirectory, "CHANGELOG.md");

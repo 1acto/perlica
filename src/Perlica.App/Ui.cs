@@ -137,4 +137,9 @@ public static class Ui
     public static void OpenInExplorer(string folder) =>
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{folder}\""));
+
+    /// <summary>The app version with any pre-release label, e.g. "0.1.0-preview" (build metadata after "+" dropped).</summary>
+    public static string AppVersion { get; } =
+        (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(
+            System.Reflection.Assembly.GetExecutingAssembly())?.InformationalVersion ?? "0.0.0").Split('+')[0];
 }

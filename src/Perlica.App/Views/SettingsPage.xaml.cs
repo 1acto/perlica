@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Perlica.Core;
@@ -30,7 +29,7 @@ public sealed partial class SettingsPage : Page
             ? string.Join(Environment.NewLine, SteamScanner.LibraryFolders(steam))
             : "Steam wasn't found on this PC.";
         RenderCache();
-        VersionText.Text = $"Perlica {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
+        VersionText.Text = $"Perlica {Ui.AppVersion}";
         _loading = false;
     }
 

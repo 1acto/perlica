@@ -5,10 +5,10 @@ Perlica follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 ## Where the version lives
 
 The version is set in one place: `<Version>` in [`Directory.Build.props`](../Directory.Build.props).
-Every project inherits it. The app reads it from the assembly (first three parts) for:
+Every project inherits it. The app reads it, pre-release label included, for:
 
-- the title-bar badge (`v0.1.0`)
-- the "Version 0.1.0" line on Home
+- the title-bar badge (`v0.1.0-preview`)
+- the "Version 0.1.0-preview" line on Home and the version in Settings
 
 Never hard-code the version anywhere else.
 
@@ -20,9 +20,9 @@ Perlica is a preview, so it stays on `0.x` for now.
 | --- | --- | --- |
 | New feature, or behaviour users will notice (UI flow, settings, manifest format) | MINOR | 0.1.0 → 0.2.0 |
 | Bug fixes only | PATCH | 0.2.0 → 0.2.1 |
-| Test build before a release | pre-release suffix | 0.2.0-beta.1 |
+| Preview or test build | pre-release label | 0.1.0-preview, 0.2.0-beta.1 |
 
-The badge shows three parts only, so `0.2.0-beta.1` appears as `v0.2.0`.
+The label shows everywhere the version does (`v0.2.0-beta.1`), and a release with a label is marked pre-release on GitHub.
 
 **1.0.0** comes once the preview gaps are closed: games in protected folders work without running
 Perlica as administrator, there is an installer with auto-update, and releases are built by CI.

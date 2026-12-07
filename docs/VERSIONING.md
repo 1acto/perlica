@@ -1,0 +1,70 @@
+# Versioning
+
+Perlica follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+## Where the version lives
+
+The version is set in one place: `<Version>` in [`Directory.Build.props`](../Directory.Build.props).
+Every project inherits it. The app reads it from the assembly (first three parts) for:
+
+- the title-bar badge (`v0.1.0`)
+- the "Version 0.1.0" line on Home
+
+Never hard-code the version anywhere else.
+
+## Which number to bump
+
+Perlica is a preview, so it stays on `0.x` for now.
+
+| Change | Bump | Example |
+| --- | --- | --- |
+| New feature, or behaviour users will notice (UI flow, settings, manifest format) | MINOR | 0.1.0 → 0.2.0 |
+| Bug fixes only | PATCH | 0.2.0 → 0.2.1 |
+| Test build before a release | pre-release suffix | 0.2.0-beta.1 |
+
+The badge shows three parts only, so `0.2.0-beta.1` appears as `v0.2.0`.
+
+**1.0.0** comes once the preview gaps are closed: games in protected folders work without running
+Perlica as administrator, there is an installer with auto-update, and releases are built by CI.
+After 1.0.0, a breaking change (one that can't read existing manifests or settings) bumps MAJOR.
+
+## Perlica's version is not OptiScaler's
+
+OptiScaler versions (Stable, Nightly, their tags) are data Perlica downloads from GitHub. They never
+affect Perlica's own version number, and a new OptiScaler release never needs a Perlica release.
+
+## Data formats
+
+Two files outlive any single Perlica version, so they carry their own format number:
+
+- **`<game>\.perlica\manifest.json`**: `SchemaVersion` in `InstallManifest` (now `1`). It sits in
+  users' game folders and is what makes rollback and uninstall possible, so:
+  - Adding an optional field with a safe default doesn't change `SchemaVersion`.
+  - Renaming, removing or changing the meaning of a field bumps `SchemaVersion`. Perlica must still
+    read every older schema, at least well enough to uninstall.
+  - A change to `SchemaVersion` is a MINOR bump for the app (MAJOR after 1.0.0).
+- **`settings.json` and the library file**: they follow the same rule for adding fields, and unknown
+  or missing fields fall back to defaults.
+
+Today `SchemaVersion` is written but not yet checked on read. Add that check with the first
+schema change.
+
+## Releasing a version
+
+1. Bump `<Version>` in `Directory.Build.props`.
+2. Add a section to the **top** of [`src/Perlica.App/CHANGELOG.md`](../src/Perlica.App/CHANGELOG.md):
+
+   ```markdown
+   # Perlica 0.2.0
+
+   One short line: this becomes the "New" pill on Home.
+
+   - What changed, in words a player understands.
+   ```
+
+   Home reads only the first `# ` heading and the line under it, so the newest version must stay
+   on top and that line must not start with `-` or `#`.
+3. Run the tests: `dotnet test`.
+4. Commit with the message `Release v0.2.0`.
+5. Tag that commit: `git tag -a v0.2.0 -m "Perlica 0.2.0"`.
+6. Push the commit and the tag together: `git push --follow-tags`.

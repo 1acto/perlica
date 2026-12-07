@@ -5,8 +5,9 @@
 .DESCRIPTION
     Reads the version from Directory.Build.props and checks that everything agrees with it:
     the CHANGELOG starts with that version, the working tree is clean, and the tag vX.Y.Z is on HEAD.
-    Then it runs the tests, publishes a self-contained win-x64 build, zips it, and writes release notes
-    (the CHANGELOG section plus the zip's SHA-256) into artifacts\.
+    Then it runs the tests, publishes a self-contained win-x64 build, packs it with Velopack into an
+    installer (Setup.exe) and a portable zip, and writes release notes with their SHA-256 hashes.
+    Everything to upload ends up in artifacts\release\.
 
     Without -Publish nothing leaves this machine: use it to try the build before releasing.
     With -Publish it then pushes the branch and the tag. Pushing a v* tag starts
@@ -88,10 +89,11 @@ if (-not $SkipTests) {
 # ---- 5. Build ----
 $artifacts = Join-Path $root 'artifacts'
 $name = "Perlica-$version-win-x64"
-$outDir = Join-Path $artifacts $name
-$zip = Join-Path $artifacts "$name.zip"
+$outDir = Join-Path $artifacts $name                  # the published app
+$vpkDir = Join-Path $artifacts 'velopack'             # vpk's own output
+$releaseDir = Join-Path $artifacts 'release'          # exactly what gets uploaded to the GitHub release
 $notesPath = Join-Path $artifacts "$name-notes.md"
-foreach ($p in @($outDir, $zip, $notesPath)) { if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
+foreach ($p in @($outDir, $vpkDir, $releaseDir, $notesPath)) { if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
 
 Step 'Publishing self-contained build'
 Run dotnet @('publish', 'src\Perlica.App\Perlica.App.csproj', '--nologo', '-c', 'Release', '-r', 'win-x64',
@@ -104,38 +106,58 @@ foreach ($required in @('Perlica.exe', 'Perlica.pri', 'CHANGELOG.md')) {
 $built = (Get-Item $exe).VersionInfo.ProductVersion
 if (-not "$built".StartsWith($version)) { Fail "Perlica.exe says version '$built', expected $version" }
 
-Step 'Zipping'
-Compress-Archive -Path (Join-Path $outDir '*') -DestinationPath $zip -CompressionLevel Optimal
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-$sizeMb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+# ---- 6. Installer and portable zip (Velopack) ----
+# The id must not be "Perlica": Velopack installs to %LOCALAPPDATA%\<id> and deletes that folder on
+# uninstall, and %LOCALAPPDATA%\Perlica holds the user's library, settings and downloads.
+$packId = 'PerlicaApp'
+Step 'Packing installer and portable zip'
+Run dotnet @('tool', 'restore')
+Run dotnet @('tool', 'run', 'vpk', '--', 'pack', '--packId', $packId, '--packVersion', $version,
+    '--packDir', $outDir, '--mainExe', 'Perlica.exe', '--packTitle', 'Perlica', '--packAuthors', 'Perlica contributors',
+    '--delta', 'None', '--outputDir', $vpkDir)
 
-# ---- 6. Notes ----
+New-Item -ItemType Directory -Path $releaseDir | Out-Null
+$setup = Join-Path $releaseDir "$name-Setup.exe"
+$portable = Join-Path $releaseDir "$name-Portable.zip"
+Copy-Item (Join-Path $vpkDir "$packId-win-Setup.exe") $setup
+Copy-Item (Join-Path $vpkDir "$packId-win-Portable.zip") $portable
+# the update feed: lets a later Perlica update itself from GitHub Releases
+Get-ChildItem $vpkDir -File | Where-Object { $_.Name -like '*.nupkg' -or $_.Name -like 'releases.*.json' -or $_.Name -eq 'RELEASES' } |
+    Copy-Item -Destination $releaseDir
+
+function Sha($path) { (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+function Mb($path) { [math]::Round((Get-Item $path).Length / 1MB, 1) }
+
+# ---- 7. Notes ----
 $notes = @()
 $notes += $section
 $notes += ''
 $notes += '## Download'
 $notes += ''
-$notes += "Unzip ``$name.zip`` anywhere and run ``Perlica.exe``. Nothing else needs to be installed."
+$notes += "- **``$name-Setup.exe``**: installs Perlica for your Windows account (no admin needed), with a Start menu"
+$notes += '  shortcut and an entry in Installed apps. Uninstalling keeps your library and settings.'
+$notes += "- **``$name-Portable.zip``**: unzip anywhere and run ``Perlica.exe``. Nothing is installed."
 $notes += ''
 $notes += 'The app isn''t signed yet, so Windows SmartScreen may warn the first time. Choose **More info**, then **Run anyway**.'
 $notes += ''
-$notes += "SHA-256: ``$hash``"
+$notes += '| File | SHA-256 |'
+$notes += '| --- | --- |'
+$notes += "| ``$name-Setup.exe`` | ``$(Sha $setup)`` |"
+$notes += "| ``$name-Portable.zip`` | ``$(Sha $portable)`` |"
 $notes += ''
 $notes += 'Perlica is an unofficial tool and is not affiliated with the OptiScaler project.'
-# trim blank lines at the start
 while ($notes.Count -gt 0 -and [string]::IsNullOrWhiteSpace($notes[0])) { $notes = $notes[1..($notes.Count - 1)] }
 [IO.File]::WriteAllLines($notesPath, [string[]]$notes, (New-Object Text.UTF8Encoding $false))
 
 Write-Host ''
 Write-Host "Built $name" -ForegroundColor Green
-Write-Host "  zip    $zip ($sizeMb MB)"
-Write-Host "  sha256 $hash"
+Get-ChildItem $releaseDir -File | ForEach-Object { Write-Host ("  {0,-48} {1,6} MB" -f $_.Name, (Mb $_.FullName)) }
 Write-Host "  notes  $notesPath"
 
 # on GitHub Actions, hand the paths to the release step
 if ($env:GITHUB_OUTPUT) {
     Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8 -Value @(
-        "version=$version", "tag=$tagName", "zip=$zip", "notes=$notesPath",
+        "version=$version", "tag=$tagName", "files=$releaseDir", "notes=$notesPath",
         "prerelease=$($isPrerelease.ToString().ToLowerInvariant())")
     exit 0
 }
@@ -146,7 +168,7 @@ if (-not $Publish) {
     exit 0
 }
 
-# ---- 7. Push; GitHub Actions builds and releases from the tag ----
+# ---- 8. Push; GitHub Actions builds and releases from the tag ----
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()
 if ($branch -eq 'HEAD') { Fail 'HEAD is detached. Check out the branch you are releasing from.' }
 

@@ -14,6 +14,8 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <!-- the UI is English only: no satellite assemblies for other languages -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Program.cs is the entry point so Velopack's install/update hooks run before WinUI starts -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <!-- WinUI ships its built-in control strings (context menus, pickers, screen-reader labels) as .mui files in
        ~85 language folders, and SatelliteResourceLanguages doesn't filter them. Keep English so the whole
@@ -28,6 +30,7 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="CHANGELOG.md" CopyToOutputDirectory="PreserveNewest" />

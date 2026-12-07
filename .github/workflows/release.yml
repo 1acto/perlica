@@ -50,15 +50,17 @@ jobs:
         with:
           name: ${{ steps.build.outputs.tag }}
           path: |
-            ${{ steps.build.outputs.zip }}
+            ${{ steps.build.outputs.files }}
             ${{ steps.build.outputs.notes }}
 
+      # uploads the installer, the portable zip and Velopack's update feed (releases.win.json + .nupkg)
       - name: Create the GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $args = @('release', 'create', '${{ steps.build.outputs.tag }}', '${{ steps.build.outputs.zip }}',
+          $files = Get-ChildItem '${{ steps.build.outputs.files }}' -File | ForEach-Object FullName
+          $args = @('release', 'create', '${{ steps.build.outputs.tag }}') + $files + @(
                     '--title', 'Perlica ${{ steps.build.outputs.version }}',
                     '--notes-file', '${{ steps.build.outputs.notes }}', '--verify-tag')
           if ('${{ steps.build.outputs.prerelease }}' -eq 'true') { $args += '--prerelease' }

@@ -61,7 +61,7 @@ jobs:
         run: |
           $files = Get-ChildItem '${{ steps.build.outputs.files }}' -File | ForEach-Object FullName
           $args = @('release', 'create', '${{ steps.build.outputs.tag }}') + $files + @(
-                    '--title', 'Perlica ${{ steps.build.outputs.version }}',
+                    '--title', '${{ steps.build.outputs.title }}',
                     '--notes-file', '${{ steps.build.outputs.notes }}', '--verify-tag')
           if ('${{ steps.build.outputs.prerelease }}' -eq 'true') { $args += '--prerelease' }
           gh @args

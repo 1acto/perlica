@@ -4,11 +4,13 @@ Perlica follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 ## Where the version lives
 
-The version is set in one place: `<Version>` in [`Directory.Build.props`](../Directory.Build.props).
-Every project inherits it. The app reads it, pre-release label included, for:
+The version is set in one place: `<Version>` (and optional `<VersionCodename>`, e.g. `Surtr`) in [`Directory.Build.props`](../Directory.Build.props).
+Every project inherits `<Version>`. The app reads it, pre-release label included, for:
 
 - the title-bar badge (`v0.1.0-preview`)
 - the "Version 0.1.0-preview" line on Home and the version in Settings
+
+`<VersionCodename>` is used in GitHub Release titles (`Perlica 0.1.0-preview — Surtr`) and on the website hero badge, while git tags, installers, and Velopack stay strictly SemVer.
 
 Never hard-code the version anywhere else.
 
@@ -51,7 +53,7 @@ schema change.
 
 ## Releasing a version
 
-1. Bump `<Version>` in `Directory.Build.props`.
+1. Bump `<Version>` (and `<VersionCodename>` if desired) in `Directory.Build.props`.
 2. Add a section to the **top** of [`src/Perlica.App/CHANGELOG.md`](../src/Perlica.App/CHANGELOG.md):
 
    ```markdown

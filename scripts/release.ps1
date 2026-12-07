@@ -49,9 +49,11 @@ function Run {
 [xml]$props = Get-Content (Join-Path $root 'Directory.Build.props')
 $version = "$($props.Project.PropertyGroup.Version)".Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { Fail "Version '$version' in Directory.Build.props isn't MAJOR.MINOR.PATCH" }
+$codename = "$($props.Project.PropertyGroup.VersionCodename)".Trim()
+$releaseTitle = if ($codename) { "Perlica $version $([char]0x2014) $codename" } else { "Perlica $version" }
 $tagName = "v$version"
 $isPrerelease = $version.StartsWith('0.') -or $version.Contains('-')
-Step "Releasing Perlica $version ($tagName)"
+Step "Releasing $releaseTitle ($tagName)"
 
 # ---- 2. Does the changelog start with it? ----
 $changelogPath = Join-Path $root 'src\Perlica.App\CHANGELOG.md'
@@ -157,7 +159,8 @@ Write-Host "  notes  $notesPath"
 # on GitHub Actions, hand the paths to the release step
 if ($env:GITHUB_OUTPUT) {
     Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8 -Value @(
-        "version=$version", "tag=$tagName", "files=$releaseDir", "notes=$notesPath",
+        "version=$version", "codename=$codename", "title=$releaseTitle", "tag=$tagName",
+        "files=$releaseDir", "notes=$notesPath",
         "prerelease=$($isPrerelease.ToString().ToLowerInvariant())")
     exit 0
 }

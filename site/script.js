@@ -91,8 +91,22 @@
     }
   }
 
+  function extractReleaseCodename(releaseName) {
+    if (typeof releaseName !== 'string') {
+      return '';
+    }
+    var match = releaseName.match(/(?:\u2014|\u2013|\u00B7|\s-\s)\s*([^\r\n]+)$/);
+    if (match && match[1]) {
+      return match[1].replace(/^["'\u201C\u201D]+|["'\u201C\u201D]+$/g, '').trim();
+    }
+    var quoted = releaseName.match(/["\u201C]([^"\u201D]+)["\u201D]\s*$/);
+    return quoted && quoted[1] ? quoted[1].trim() : '';
+  }
+
   function initReleaseHydration() {
     var tagEls = document.querySelectorAll('[data-release-tag]');
+    var codenameEls = document.querySelectorAll('[data-release-codename]');
+    var codenameSepEls = document.querySelectorAll('[data-release-codename-sep]');
     var linkEls = document.querySelectorAll('[data-download-link]');
     var metaEls = document.querySelectorAll('[data-download-meta]');
     var titleEl = document.querySelector('[data-release-title]');
@@ -124,6 +138,26 @@
           tagEls.forEach(function (el) {
             el.textContent = latest.tag_name;
           });
+        }
+
+        if (latest.name) {
+          var codename = extractReleaseCodename(latest.name);
+          if (codename) {
+            codenameEls.forEach(function (el) {
+              el.textContent = codename;
+              el.hidden = false;
+            });
+            codenameSepEls.forEach(function (el) {
+              el.hidden = false;
+            });
+          } else {
+            codenameEls.forEach(function (el) {
+              el.hidden = true;
+            });
+            codenameSepEls.forEach(function (el) {
+              el.hidden = true;
+            });
+          }
         }
 
         if (titleEl && (latest.name || latest.tag_name)) {

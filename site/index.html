@@ -24,9 +24,9 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="script.js?v=2" defer></script>
 </head>
 <body id="top">
   <!-- Branded Preloader -->
@@ -63,9 +63,9 @@
     <svg class="ambient-beams" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="web-beam" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" class="beam-stop-a" stop-opacity="0" />
-          <stop offset="48%" class="beam-stop-b" />
-          <stop offset="100%" class="beam-stop-c" stop-opacity="0" />
+          <stop offset="0%" class="beam-stop-a" stop-color="#3FA9F5" stop-opacity="0" />
+          <stop offset="48%" class="beam-stop-b" stop-color="#7FE0FF" stop-opacity="0.16" />
+          <stop offset="100%" class="beam-stop-c" stop-color="#8C6BF2" stop-opacity="0" />
         </linearGradient>
         <filter id="web-beam-blur" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="24" />
@@ -141,20 +141,20 @@
     <section id="hero" class="hero">
       <svg class="hero-rings" viewBox="0 0 1200 1200" aria-hidden="true">
         <g class="hero-ring-inner">
-          <circle class="ring-stroke-inner" cx="600" cy="600" r="245" fill="none" stroke-width="1.35" />
-          <circle class="ring-node-a" cx="355" cy="600" r="4.5" opacity="0.92" />
-          <circle class="ring-node-b" cx="845" cy="600" r="4.5" opacity="0.92" />
+          <circle class="ring-stroke-inner" cx="600" cy="600" r="245" fill="none" stroke="rgba(127,224,255,0.2)" stroke-width="1.35" />
+          <circle class="ring-node-a" cx="355" cy="600" r="4.5" fill="#7FE0FF" opacity="0.92" />
+          <circle class="ring-node-b" cx="845" cy="600" r="4.5" fill="#8C6BF2" opacity="0.92" />
         </g>
         <g class="hero-ring-mid">
-          <circle class="ring-stroke-mid" cx="600" cy="600" r="375" fill="none" stroke-width="1.25" stroke-dasharray="6 11" />
-          <circle class="ring-node-a" cx="600" cy="225" r="3.8" opacity="0.85" />
-          <circle class="ring-node-b" cx="600" cy="975" r="3.8" opacity="0.85" />
+          <circle class="ring-stroke-mid" cx="600" cy="600" r="375" fill="none" stroke="rgba(127,224,255,0.13)" stroke-width="1.25" stroke-dasharray="6 11" />
+          <circle class="ring-node-a" cx="600" cy="225" r="3.8" fill="#7FE0FF" opacity="0.85" />
+          <circle class="ring-node-b" cx="600" cy="975" r="3.8" fill="#8C6BF2" opacity="0.85" />
         </g>
         <g class="hero-ring-outer">
-          <circle class="ring-stroke-outer" cx="600" cy="600" r="520" fill="none" stroke-width="1.15" />
-          <circle class="ring-node-a" cx="1120" cy="600" r="3.4" opacity="0.72" />
+          <circle class="ring-stroke-outer" cx="600" cy="600" r="520" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.15" />
+          <circle class="ring-node-a" cx="1120" cy="600" r="3.4" fill="#7FE0FF" opacity="0.72" />
         </g>
-        <g class="ring-cross" stroke-width="1.1">
+        <g class="ring-cross" stroke="rgba(127,224,255,0.3)" stroke-width="1.1">
           <path d="M160,214 v12 M154,220 h12" />
           <path d="M1040,214 v12 M1034,220 h12" />
           <path d="M160,974 v12 M154,980 h12" />
